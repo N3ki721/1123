@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отслеживание статуса исполнительной документации</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Отслеживание статуса исполнительной документации</h1>
+            <div class="header-actions">
+                <button class="btn btn--primary" id="exportBtn">
+                    📊 Экспорт в Excel
+                </button>
+            </div>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Всего документов</div>
+                <div class="stat-value" id="totalDocs">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Завершено</div>
+                <div class="stat-value" id="completedDocs">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">На согласовании</div>
+                <div class="stat-value" id="pendingDocs">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">С замечаниями</div>
+                <div class="stat-value" id="rejectedDocs">0</div>
+            </div>
+        </div>
+
+        <!-- Обертка для таблицы с горизонтальной прокруткой -->
+        <div class="table-wrapper">
+            <div class="table-scroll-container" id="tableScrollContainer">
+                <div class="table-container">
+                    <table class="docs-table" id="docsTable">
+                        <thead class="table-header-sticky">
+                            <tr>
+                                <th class="column-fixed">№ документа</th>
+                                <th>Тип документа</th>
+                                <th>Наименование работ/материалов</th>
+                                <th>Дата создания</th>
+                                <th>Подрядчик</th>
+                                <th>Технадзор заказчика</th>
+                                <th>Авторский надзор</th>
+                                <th>Строительный контроль</th>
+                                <th>Статус</th>
+                                <th>Срок согласования</th>
+                                <th>Примечания</th>
+                                <th class="column-actions">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="docsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Индикаторы прокрутки -->
+                <div class="scroll-shadow scroll-shadow-left" id="scrollShadowLeft"></div>
+                <div class="scroll-shadow scroll-shadow-right" id="scrollShadowRight"></div>
+            </div>
+            
+            <!-- Кнопки навигации -->
+            <div class="table-navigation">
+                <button class="btn btn--outline btn--sm" id="scrollToStart">⇤ Начало</button>
+                <button class="btn btn--outline btn--sm" id="scrollToEnd">Конец ⇥</button>
+                <div class="scroll-indicator" id="scrollIndicator">
+                    <div class="scroll-progress" id="scrollProgress"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для редактирования -->
+    <div class="modal hidden" id="editModal">
+        <div class="modal-overlay" id="modalOverlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Редактирование документа</h3>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm" class="edit-form">
+                    <div class="form-group">
+                        <label class="form-label">Номер документа:</label>
+                        <input type="text" class="form-control" id="editDocNumber" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Тип документа:</label>
+                        <input type="text" class="form-control" id="editDocType" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Наименование работ/материалов:</label>
+                        <input type="text" class="form-control" id="editWorkName" readonly>
+                    </div>
+
+                    <div class="statuses-grid">
+                        <div class="form-group">
+                            <label class="form-label">Подрядчик:</label>
+                            <select class="form-control" id="editContractor">
+                                <option value="Создан">Создан</option>
+                                <option value="В работе">В работе</option>
+                                <option value="Подписано">Подписано</option>
+                                <option value="Замечания">Замечания</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Технадзор заказчика:</label>
+                            <select class="form-control" id="editCustomerSupervision">
+                                <option value="Не направлено">Не направлено</option>
+                                <option value="На согласовании">На согласовании</option>
+                                <option value="Подписано">Подписано</option>
+                                <option value="Замечания">Замечания</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Авторский надзор:</label>
+                            <select class="form-control" id="editAuthorSupervision">
+                                <option value="Не направлено">Не направлено</option>
+                                <option value="На согласовании">На согласовании</option>
+                                <option value="Подписано">Подписано</option>
+                                <option value="Замечания">Замечания</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Строительный контроль:</label>
+                            <select class="form-control" id="editConstructionControl">
+                                <option value="Не направлено">Не направлено</option>
+                                <option value="На согласовании">На согласовании</option>
+                                <option value="Подписано">Подписано</option>
+                                <option value="Замечания">Замечания</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Примечания:</label>
+                        <textarea class="form-control" id="editNotes" rows="3"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Общий статус:</label>
+                        <input type="text" class="form-control status-preview" id="statusPreview" readonly>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--outline" id="cancelEdit">Отмена</button>
+                <button type="button" class="btn btn--primary" id="saveEdit">Сохранить</button>
+                <button type="button" class="btn btn--secondary" id="deleteDoc">🗑️ Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения удаления -->
+    <div class="modal hidden" id="deleteModal">
+        <div class="modal-overlay" id="deleteModalOverlay"></div>
+        <div class="modal-content modal-content--small">
+            <div class="modal-header">
+                <h3>Подтверждение удаления</h3>
+                <button class="modal-close" id="closeDeleteModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите удалить документ <strong id="deleteDocName"></strong>?</p>
+                <p class="delete-warning">Это действие нельзя отменить.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--outline" id="cancelDelete">Отмена</button>
+                <button type="button" class="btn btn--error" id="confirmDelete">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Уведомление -->
+    <div class="notification hidden" id="notification">
+        <div class="notification-content">
+            <span id="notificationText"></span>
+            <button class="notification-close" id="closeNotification">&times;</button>
+        </div>
+    </div>
+
+    <!-- Загружаем библиотеку XLSX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
